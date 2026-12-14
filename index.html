@@ -303,13 +303,17 @@
 
     const getVapi = async () => {
       if (vapi) return vapi;
-      const { default: Vapi } = await import("https://esm.sh/@vapi-ai/web@2");
+      const { default: Vapi } = await import("https://esm.sh/@vapi-ai/web@3.1.1");
       vapi = new Vapi(publicKey);
-      vapi.on("call-start", () => {
+      // v3 fires call-start-success when the call is joined and call-start when audio begins; either means connected.
+      const onConnected = () => {
+        if (live) return;
         live = true; btn.disabled = false; btn.classList.remove("is-connecting");
         label.textContent = "End call"; setLive(true); startTimer();
         setStatus("Connected. Say hello");
-      });
+      };
+      vapi.on("call-start-success", onConnected);
+      vapi.on("call-start", onConnected);
       vapi.on("volume-level", (v) => { if (live) setLevel(Math.min(1, v * 1.6)); });
       vapi.on("message", (m) => {
         if (m && m.type === "transcript" && m.transcriptType === "final" && m.transcript) addCaption(m.role, m.transcript);
